@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desafío del Tahuantinsuyo · Organización Económica</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+    background: linear-gradient(135deg, #7B3F00 0%, #B8860B 100%);
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 16px; color: #222;
+  }
+  .card { background: #fff; border-radius: 20px; max-width: 640px; width: 100%;
+    box-shadow: 0 20px 50px rgba(0,0,0,.3); overflow: hidden; }
+  .top { background: linear-gradient(135deg,#7B3F00,#B8860B); color:#fff;
+    padding: 22px 26px; text-align:center; }
+  .top h1 { font-size: 1.4rem; margin-bottom: 4px; }
+  .top p { opacity:.92; font-size:.88rem; }
+  .body { padding: 26px; }
+  .screen { display:none; }
+  .screen.active { display:block; animation: fade .35s ease; }
+  @keyframes fade { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+  .bar { height:10px; background:#efe6d8; border-radius:6px; overflow:hidden; margin-bottom:18px; }
+  .bar > div { height:100%; background:linear-gradient(90deg,#7B3F00,#B8860B); width:0; transition:width .4s; }
+  .qmeta { font-size:.82rem; color:#888; margin-bottom:8px; display:flex; justify-content:space-between; }
+  .question { font-size:1.16rem; font-weight:700; margin-bottom:18px; line-height:1.4; color:#7B3F00; }
+  .opt { display:block; width:100%; text-align:left; padding:15px 18px; margin-bottom:11px;
+    border:2px solid #e6dcc8; border-radius:12px; background:#fff; font-size:1rem;
+    cursor:pointer; transition:.15s; font-family:inherit; }
+  .opt:hover:not(:disabled){ border-color:#B8860B; background:#fdf8ee; transform:translateX(3px); }
+  .opt:disabled{ cursor:default; }
+  .opt.correct{ border-color:#2E7D32; background:#e6f4ea; font-weight:700; }
+  .opt.wrong{ border-color:#c62828; background:#fdecea; }
+  .feedback{ margin-top:6px; padding:14px 16px; border-radius:12px; font-size:.95rem; display:none; line-height:1.5; }
+  .feedback.show{ display:block; }
+  .feedback.ok{ background:#e6f4ea; color:#1b5e20; }
+  .feedback.no{ background:#fdecea; color:#b71c1c; }
+  .btn{ display:block; margin-top:18px; padding:14px 30px; border:none; border-radius:12px;
+    background:linear-gradient(135deg,#7B3F00,#B8860B); color:#fff; font-size:1.05rem;
+    font-weight:700; cursor:pointer; font-family:inherit; transition:.2s; width:100%; }
+  .btn:hover{ filter:brightness(1.08); transform:translateY(-2px); }
+  .start-emoji{ font-size:3.4rem; text-align:center; margin-bottom:10px; }
+  .start p{ text-align:center; color:#555; line-height:1.6; margin-bottom:8px; }
+  .score-big{ font-size:3.1rem; font-weight:800; text-align:center; color:#7B3F00; }
+  .score-sub{ text-align:center; color:#666; margin:6px 0 18px; font-size:1.05rem; }
+  .medal{ font-size:4rem; text-align:center; }
+  .msg{ text-align:center; font-size:1.1rem; font-weight:700; margin:10px 0 4px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top">
+    <h1>🌽 Desafío del Tahuantinsuyo</h1>
+    <p>Organización Económica · 5to de Primaria · Personal Social</p>
+  </div>
+  <div class="body">
+
+    <div class="screen active" id="start">
+      <div class="start">
+        <div class="start-emoji">🏔️🌾🦙</div>
+        <p>¡Hola, runa explorador! Vas a poner a prueba lo que aprendiste sobre la economía de los incas: la <b>agricultura, la reciprocidad, la redistribución</b> y las formas de trabajo <b>ayni, minka y mita</b>.</p>
+        <p>Son <b>10 preguntas</b>. Puedes jugar <b>todas las veces que quieras</b>. ¡Mucha suerte!</p>
+      </div>
+      <button class="btn" onclick="startGame()">▶ Empezar el desafío</button>
+    </div>
+
+    <div class="screen" id="quiz">
+      <div class="bar"><div id="progress"></div></div>
+      <div class="qmeta"><span id="qnum"></span><span id="running"></span></div>
+      <div class="question" id="question"></div>
+      <div id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn" id="next" style="display:none" onclick="nextQuestion()">Siguiente →</button>
+    </div>
+
+    <div class="screen" id="end">
+      <div class="medal" id="medal"></div>
+      <div class="score-big" id="finalScore"></div>
+      <div class="score-sub" id="finalSub"></div>
+      <div class="msg" id="finalMsg"></div>
+      <button class="btn" onclick="restart()">🔄 Jugar otra vez</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  { q:"¿Cuál fue la base de la economía del Tahuantinsuyo?", o:["El comercio con otros países","La agricultura","La minería de oro","La pesca en el mar"], a:1,
+    e:"La agricultura fue la base de la economía inca; de ella se alimentaba todo el Imperio." },
+  { q:"¿Cuáles eran los dos pilares de la economía inca?", o:["La compra y la venta","El oro y la plata","La reciprocidad y la redistribución","El ayni y la mita"], a:2,
+    e:"Los dos pilares eran la reciprocidad (ayuda mutua) y la redistribución (el Estado repartía)." },
+  { q:"La reciprocidad significa...", o:["Pagar con monedas de oro","Ayudarse mutuamente: hoy por ti, mañana por mí","Trabajar solo para el Inca","Guardar todo en depósitos"], a:1,
+    e:"La reciprocidad es el intercambio de ayuda y trabajo entre las personas y comunidades." },
+  { q:"El AYNI era el trabajo...", o:["Por turnos para el Estado","De ayuda mutua entre los miembros del ayllu","Solo de los sacerdotes","De los comerciantes"], a:1,
+    e:"El ayni era la ayuda mutua entre vecinos y familias del mismo ayllu." },
+  { q:"La MINKA era el trabajo...", o:["Comunitario a favor de todo el ayllu","Individual y secreto","Solo para el culto al Sol","De compra y venta"], a:0,
+    e:"La minka era el trabajo comunitario en beneficio de toda la comunidad: caminos, canales, etc." },
+  { q:"La MITA era el trabajo por turnos a favor de...", o:["La familia","El ayllu","El Estado","Los extranjeros"], a:2,
+    e:"La mita era el trabajo por turnos que los hombres hacían para el Estado inca." },
+  { q:"Las tierras del Imperio estaban divididas en tierras del...", o:["Norte, centro y sur","Sol, del Inca y del Pueblo","Mar, río y lago","Oro, plata y bronce"], a:1,
+    e:"Se dividían en tierras del Sol, del Inca y del Pueblo (ayllu)." },
+  { q:"Los andenes eran...", o:["Caminos del Imperio","Terrazas escalonadas para cultivar en la ladera","Depósitos de comida","Tipos de llama"], a:1,
+    e:"Los andenes son terrazas escalonadas que permitían cultivar en las laderas de los Andes." },
+  { q:"Los camellones (waru waru) se usaban especialmente cerca del...", o:["Océano Pacífico","Río Amazonas","Lago Titicaca","Desierto de Nazca"], a:2,
+    e:"Los camellones eran campos elevados usados en las riberas del lago Titicaca para proteger del frío." },
+  { q:"¿Qué animal fue valorado por su lana más fina?", o:["La llama","La vicuña","El cuy","El perro"], a:1,
+    e:"La vicuña daba la lana más fina y valiosa; la llama era animal de carga." },
+];
+
+let idx=0, score=0, answered=false;
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function startGame(){ idx=0; score=0; show('quiz'); render(); }
+function restart(){ show('start'); }
+function render(){
+  answered=false;
+  const item=QUESTIONS[idx];
+  document.getElementById('progress').style.width=((idx)/QUESTIONS.length*100)+'%';
+  document.getElementById('qnum').textContent='Pregunta '+(idx+1)+' de '+QUESTIONS.length;
+  document.getElementById('running').textContent='⭐ '+score+' puntos';
+  document.getElementById('question').textContent=item.q;
+  const opts=document.getElementById('options'); opts.innerHTML='';
+  item.o.forEach((text,i)=>{
+    const b=document.createElement('button');
+    b.className='opt'; b.textContent=text; b.onclick=()=>choose(i,b);
+    opts.appendChild(b);
+  });
+  const fb=document.getElementById('feedback'); fb.className='feedback'; fb.textContent='';
+  document.getElementById('next').style.display='none';
+}
+function choose(i,btn){
+  if(answered) return; answered=true;
+  const item=QUESTIONS[idx];
+  document.querySelectorAll('.opt').forEach((b,j)=>{ b.disabled=true; if(j===item.a) b.classList.add('correct'); });
+  const fb=document.getElementById('feedback');
+  if(i===item.a){ score++; fb.className='feedback show ok'; fb.innerHTML='✅ <b>¡Correcto!</b> '+item.e; }
+  else { btn.classList.add('wrong'); fb.className='feedback show no'; fb.innerHTML='❌ <b>Casi.</b> '+item.e; }
+  document.getElementById('running').textContent='⭐ '+score+' puntos';
+  document.getElementById('next').textContent = (idx===QUESTIONS.length-1)?'Ver mi resultado 🏁':'Siguiente →';
+  document.getElementById('next').style.display='block';
+}
+function nextQuestion(){ idx++; if(idx<QUESTIONS.length){ render(); } else { finish(); } }
+function finish(){
+  show('end');
+  const pct=Math.round(score/QUESTIONS.length*100);
+  document.getElementById('finalScore').textContent=score+' / '+QUESTIONS.length;
+  document.getElementById('finalSub').textContent=pct+'% de respuestas correctas';
+  let medal,msg;
+  if(pct===100){ medal='🏆'; msg='¡Sabio del Tahuantinsuyo! Lo dominas todo.'; }
+  else if(pct>=70){ medal='🥇'; msg='¡Muy bien! Conoces la economía inca.'; }
+  else if(pct>=50){ medal='🥈'; msg='¡Buen intento! Repasa y vuelve a jugar.'; }
+  else { medal='🌽'; msg='¡Sigue aprendiendo! Inténtalo otra vez.'; }
+  document.getElementById('medal').textContent=medal;
+  document.getElementById('finalMsg').textContent=msg;
+}
+</script>
+</body>
+</html>
